@@ -1,0 +1,62 @@
+{
+  "BACKGROUND": {
+    "src": "landscapes/1/background.png",
+    "fit": "cover"
+  },
+  "SEED": 42,
+  "GLOBAL_HUE": 0,
+  "PIXEL_SIZE": 2,
+  "ELEMENTS": [
+    {
+      "name": "cloud",
+      "sources": [
+        "landscapes/1/Cloud1.png",
+        "landscapes/1/Cloud2.png",
+        "landscapes/1/Cloud3.png",
+        "landscapes/1/Cloud4.png"
+      ],
+      "y_range": [-100, 100],
+      "x_range": [-200, 1500],
+      "scale": [0.4, 1.0],
+      "no_range": [5, 9],
+      "is_masive": false
+    },
+    {
+      "name": "bird",
+      "sources": [
+        "landscapes/1/bird1.png",
+        "landscapes/1/bird2.png"
+      ],
+      "y_range": [0, 300],
+      "x_range": [-100, 1500],
+      "scale": [0.3, 0.5],
+      "no_range": [3, 7],
+      "is_masive": false
+    },
+    {
+      "name": "fireflight",
+      "sources": [
+        "landscapes/1/fireflight1.png",
+        "landscapes/1/fireflight2.png"
+      ],
+      "y_range": [0, 900],
+      "x_range": [-100, 1500],
+      "scale": [0.5, 1],
+      "no_range": [10, 30],
+      "is_masive": false
+    },
+    {
+      "name": "flower",
+      "sources": [
+        "landscapes/1/Flower1.png",
+        "landscapes/1/Flower2.png",
+        "landscapes/1/Flower3.png"
+      ],
+      "y_range": [370, 900],
+      "x_range": [-100, 1500],
+      "scale": [0.2, 0.5],
+      "no_range": [100, 100],
+      "is_masive": true
+    }
+  ]
+}

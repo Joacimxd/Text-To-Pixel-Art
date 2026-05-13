@@ -1,58 +1,5 @@
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import './App.css'
-
-// ═══════════════════════════════════════════════════════════════
-//  ✏️  EDIT THIS SECTION to change your composition
-// ═══════════════════════════════════════════════════════════════
-
-/* ── Background ────────────────────────────────────────────────
- *  src   : path to the image inside /public  (or a full URL)
- *  fit   : 'cover' | 'contain' | 'stretch'
- */
-const BACKGROUND = {
-  src: '/background.png',
-  fit: 'cover',
-}
-
-/* ── Random generator config ───────────────────────────────────
- *  SEED         — change this number to get a new random layout
- *
- *  CLOUD_COUNT  — how many clouds to place  (max 10)
- *  CLOUD_SRCS   — image variants to pick from
- *  CLOUD_X      — [min, max] horizontal range in pixels
- *  CLOUD_Y      — [min, max] vertical   range in pixels
- *  CLOUD_SCALE  — [min, max] scale range
- *  CLOUD_HUE    — [min, max] hue-rotation range (degrees)
- *
- *  FLOWER_COUNT — how many flowers to place (max 1000)
- *  FLOWER_SRCS  — image variants to pick from
- *  FLOWER_X     — [min, max] horizontal range
- *  FLOWER_Y     — [min, max] vertical   range
- *  FLOWER_SCALE — [min, max] scale range
- *  FLOWER_HUE   — [min, max] hue-rotation range
- */
-const SEED = 42
-
-const CLOUD_COUNT  = 10
-const CLOUD_SRCS   = ['/Cloud1.png', '/Cloud2.png', '/Cloud3.png', '/Cloud4.png']
-const CLOUD_X      = [-200, 1500]
-const CLOUD_Y      = [-100, 100]
-const CLOUD_SCALE  = [0.4, 1.0]
-const CLOUD_HUE    = [0, 0]          // 0 = no colour shift
-
-const FLOWER_COUNT = 100
-const FLOWER_SRCS  = ['/Flower1.png', '/Flower2.png', '/Flower3.png']
-const FLOWER_X     = [-100, 1500]
-const FLOWER_Y     = [350, 900]
-const FLOWER_SCALE = [0.2, 0.5]
-const FLOWER_HUE   = [0, 0]        // random hue across all flowers
-
-/* ── Pixel-art filter ──────────────────────────────────────────
- *  1  = no filter (off)
- *  4  = light pixelation
- *  16 = heavy / retro pixelation
- */
-const PIXEL_SIZE = 1
 
 // ═══════════════════════════════════════════════════════════════
 //  🚫 Don't touch below unless you know what you're doing
@@ -76,47 +23,6 @@ function randRange(rng, min, max) {
 function randItem(rng, arr) {
   return arr[Math.floor(rng() * arr.length)]
 }
-
-/* ── Build the overlay list from the config ──────────────────── */
-function buildOverlays() {
-  const rng = makeRng(SEED)
-  const list = []
-
-  const cloudCount  = Math.min(CLOUD_COUNT,  10)
-  const flowerCount = Math.min(FLOWER_COUNT, 1000)
-
-  for (let i = 0; i < cloudCount; i++) {
-    list.push({
-      src:     randItem(rng, CLOUD_SRCS),
-      x:       Math.round(randRange(rng, CLOUD_X[0],  CLOUD_X[1])),
-      y:       Math.round(randRange(rng, CLOUD_Y[0],  CLOUD_Y[1])),
-      scale:   +randRange(rng, CLOUD_SCALE[0], CLOUD_SCALE[1]).toFixed(3),
-      hue:     Math.round(randRange(rng, CLOUD_HUE[0],  CLOUD_HUE[1])),
-      opacity: 1,
-    })
-  }
-
-  for (let i = 0; i < flowerCount; i++) {
-    const y = Math.round(randRange(rng, FLOWER_Y[0], FLOWER_Y[1]))
-
-    // Scale grows linearly with Y: top of range → FLOWER_SCALE[0], bottom → FLOWER_SCALE[1]
-    const t     = (y - FLOWER_Y[0]) / (FLOWER_Y[1] - FLOWER_Y[0])  // 0 at top, 1 at bottom
-    const scale = +(FLOWER_SCALE[0] + t * (FLOWER_SCALE[1] - FLOWER_SCALE[0])).toFixed(3)
-
-    list.push({
-      src:     randItem(rng, FLOWER_SRCS),
-      x:       Math.round(randRange(rng, FLOWER_X[0], FLOWER_X[1])),
-      y,
-      scale,
-      hue:     Math.round(randRange(rng, FLOWER_HUE[0], FLOWER_HUE[1])),
-      opacity: 1,
-    })
-  }
-
-  return list
-}
-
-const OVERLAYS = buildOverlays()
 
 /* ─── canvas helpers ─────────────────────────────────────────── */
 function loadImg(src) {
@@ -169,10 +75,120 @@ function cachedImg(src) {
 
 /* ─── main component ─────────────────────────────────────────── */
 export default function App() {
+  const [inputText, setInputText] = useState('')
+  const [configs, setConfigs] = useState([])
   const canvasRef = useRef(null)
 
   useEffect(() => {
     let cancelled = false
+    async function loadConfigs() {
+      const promises = []
+      // Check folders 1 to 20 for landscapeConfigs
+      for (let i = 1; i <= 20; i++) {
+        promises.push(
+          fetch(`/landscapes/${i}/landscapeConfig.json`)
+            .then(res => res.ok ? res.json() : null)
+            .catch(() => null)
+        )
+      }
+      const results = await Promise.all(promises)
+      const validConfigs = results.filter(Boolean)
+      if (!cancelled && validConfigs.length > 0) {
+        setConfigs(validConfigs)
+      }
+    }
+    loadConfigs()
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+
+    // ── Decode input bytes ──────────────────────────────────────
+    const bytes = inputText.split('').map(ch => ch.charCodeAt(0))
+    const hasText = bytes.length > 0
+
+    const sceneOverlays = []
+    let sceneHue = 0
+    let bgConfig = null
+    let pixelSize = 1
+
+    if (hasText && configs.length > 0) {
+      // Byte 0 -> Select landscape config
+      const landscapeIndex = bytes[0] % configs.length
+      const activeConfig = configs[landscapeIndex]
+      const { BACKGROUND, SEED, GLOBAL_HUE, PIXEL_SIZE, ELEMENTS } = activeConfig
+
+      bgConfig = BACKGROUND
+      pixelSize = PIXEL_SIZE || 1
+
+      // The rest of the bytes are processed for what was done before
+      const remainingBytes = bytes.slice(1)
+      const hasRemaining = remainingBytes.length > 0
+
+      // Byte 0 (of remaining) → small global hue variation (-10° to +10°)
+      sceneHue = hasRemaining
+        ? GLOBAL_HUE + ((remainingBytes[0] * 47) % 21) - 10
+        : GLOBAL_HUE
+
+      let byteIndex = 1
+      
+      // Process configured elements
+      ELEMENTS.forEach((el, index) => {
+        if (!el.is_masive) {
+          const minCount = el.no_range[0]
+          const maxCount = el.no_range[1]
+          const countRange = maxCount - minCount + 1
+          
+          let count = 0;
+          let assignedByte = 0;
+          
+          if (remainingBytes.length > byteIndex) {
+            assignedByte = remainingBytes[byteIndex]
+            const prime = [17, 23, 31, 37, 41, 43, 47][index % 7]
+            count = minCount + ((assignedByte * prime) % countRange)
+          }
+          
+          byteIndex++
+          
+          for (let i = 0; i < count; i++) {
+            let x, y, scale;
+            const rng = makeRng(SEED + i * 555 + assignedByte + index * 111)
+            
+            if (el.name === 'cloud') {
+              const frac = count > 1 ? i / (count - 1) : 0.5
+              x = Math.round(el.x_range[0] + frac * (el.x_range[1] - el.x_range[0]))
+              y = Math.round(el.y_range[0] + ((i % 3) / 2) * (el.y_range[1] - el.y_range[0]))
+              scale = +(el.scale[0] + frac * (el.scale[1] - el.scale[0])).toFixed(3)
+            } else {
+              x = Math.round(randRange(rng, el.x_range[0], el.x_range[1]))
+              y = Math.round(randRange(rng, el.y_range[0], el.y_range[1]))
+              scale = +(el.scale[0] + rng() * (el.scale[1] - el.scale[0])).toFixed(3)
+            }
+            
+            sceneOverlays.push({ src: el.sources[i % el.sources.length], x, y, scale, hue: 0, opacity: 1 })
+          }
+        } else {
+          // Massive element (flowers)
+          const remainingForMassive = remainingBytes.slice(byteIndex)
+          const bits = remainingForMassive.flatMap(b =>
+            Array.from({ length: 8 }, (_, i) => (b >> (7 - i)) & 1)
+          )
+          
+          bits.forEach((bit, idx) => {
+            if (bit === 0) return
+            const rng = makeRng(SEED + idx * 1337 + index * 111)
+            const x = Math.round(randRange(rng, el.x_range[0], el.x_range[1]))
+            const y = Math.round(randRange(rng, el.y_range[0], el.y_range[1]))
+            
+            const t = (y - el.y_range[0]) / (el.y_range[1] - el.y_range[0])
+            const scale = +(el.scale[0] + t * (el.scale[1] - el.scale[0])).toFixed(3)
+            
+            sceneOverlays.push({ src: el.sources[idx % el.sources.length], x, y, scale, hue: 0, opacity: 1 })
+          })
+        }
+      })
+    }
 
     async function render() {
       const canvas = canvasRef.current
@@ -190,21 +206,42 @@ export default function App() {
       ctx.fillStyle = '#0d0d1a'
       ctx.fillRect(0, 0, w, h)
 
-      if (BACKGROUND.src) {
+      if (configs.length === 0) {
+        ctx.fillStyle = '#444444'
+        ctx.font = '40px VT323, monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText('Cargando paisajes...', w / 2, h / 2)
+        canvas.style.filter = 'none'
+        return
+      }
+
+      // If no text, show a placeholder screen and skip the rest
+      if (!hasText) {
+        ctx.fillStyle = '#444444'
+        ctx.font = '40px VT323, monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText('Esperando texto...', w / 2, h / 2 - 20)
+        ctx.font = '24px VT323, monospace'
+        ctx.fillStyle = '#333333'
+        ctx.fillText('Cada letra añade magia al lienzo.', w / 2, h / 2 + 20)
+        canvas.style.filter = 'none'
+        return
+      }
+
+      if (bgConfig && bgConfig.src) {
         try {
-          const bgImg = await cachedImg(BACKGROUND.src)
+          const bgImg = await cachedImg(bgConfig.src)
           if (cancelled) return
-          drawBackground(ctx, bgImg, w, h, BACKGROUND.fit ?? 'cover')
+          drawBackground(ctx, bgImg, w, h, bgConfig.fit ?? 'cover')
         } catch { /* image missing — keep dark fill */ }
       }
 
       // ── overlays ─────────────────────────────────────────────
-      // Pre-load all unique sources in parallel, then draw in order
-      const uniqueSrcs = [...new Set(OVERLAYS.map(o => o.src))]
+      const uniqueSrcs = [...new Set(sceneOverlays.map(o => o.src))]
       await Promise.allSettled(uniqueSrcs.map(s => cachedImg(s)))
       if (cancelled) return
 
-      for (const ov of OVERLAYS) {
+      for (const ov of sceneOverlays) {
         let img
         try { img = await cachedImg(ov.src) } catch { continue }
 
@@ -224,12 +261,77 @@ export default function App() {
       }
 
       // ── pixel-art filter ─────────────────────────────────────
-      if (PIXEL_SIZE > 1) applyPixelate(ctx, w, h, Math.round(PIXEL_SIZE))
+      if (pixelSize > 1) applyPixelate(ctx, w, h, Math.round(pixelSize))
+
+      // ── global hue via CSS filter on the canvas element ───────
+      canvas.style.filter = sceneHue !== 0 ? `hue-rotate(${sceneHue}deg)` : 'none'
     }
 
     render()
-    return () => { cancelled = true }
-  }, [])
+    return () => {
+      cancelled = true
+      // clear stale hue when effect is torn down
+      if (canvasRef.current) canvasRef.current.style.filter = 'none'
+    }
+  }, [inputText, configs])
 
-  return <canvas ref={canvasRef} className="main-canvas" />
+  return (
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+        
+        .mc-input {
+          font-family: 'VT323', monospace;
+          font-size: 2.5rem;
+          color: #2b2112;
+          background: #fdf6e3;
+          border: 8px solid #d4c4a8;
+          border-top-color: #e8dbb9;
+          border-left-color: #e8dbb9;
+          border-bottom-color: #b5a283;
+          border-right-color: #b5a283;
+          border-radius: 0;
+          outline: none;
+          padding: 30px;
+          transition: all 0.2s;
+          box-shadow: 10px 10px 0px rgba(0,0,0,0.3);
+          line-height: 1.2;
+        }
+        
+        .mc-input:focus {
+          background: #fffdf5;
+          border-color: #e8dbb9;
+          border-bottom-color: #c4b08d;
+          border-right-color: #c4b08d;
+          box-shadow: 15px 15px 0px rgba(0,0,0,0.4);
+        }
+        
+        .mc-input::placeholder {
+          color: #bfae91;
+        }
+      `}</style>
+
+      <canvas ref={canvasRef} className="main-canvas" />
+
+      {/* ── input ── */}
+      <textarea
+        className="mc-input"
+        style={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          width: '80%',
+          maxWidth: '700px',
+          height: '60%',
+          maxHeight: '500px',
+          zIndex: 10,
+          resize: 'none',
+        }}
+        placeholder="Escribe tu carta aquí..."
+        value={inputText}
+        onChange={(e) => setInputText(e.target.value)}
+      />
+    </>
+  )
 }
