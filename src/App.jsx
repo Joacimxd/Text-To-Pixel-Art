@@ -74,8 +74,22 @@ function cachedImg(src) {
 }
 
 /* ─── main component ─────────────────────────────────────────── */
+/* ─── parse URL path into initial text ───────────────────────────
+   /Te_amo_con_todo_mi_corazón  →  "Te amo con todo mi corazón"
+   Underscores become spaces; URI-encoded chars (e.g. %C3%B3) are decoded.
+──────────────────────────────────────────────────────────────── */
+function pathToText(pathname) {
+  // strip leading slash, decode percent-encoding, replace _ with space
+  const raw = pathname.replace(/^\//, '')
+  try {
+    return decodeURIComponent(raw).replace(/_/g, ' ')
+  } catch {
+    return raw.replace(/_/g, ' ')
+  }
+}
+
 export default function App() {
-  const [inputText, setInputText] = useState('')
+  const [inputText, setInputText] = useState(() => pathToText(window.location.pathname))
   const [configs, setConfigs] = useState([])
   const canvasRef = useRef(null)
 
@@ -330,7 +344,13 @@ export default function App() {
         }}
         placeholder="Escribe tu carta aquí..."
         value={inputText}
-        onChange={(e) => setInputText(e.target.value)}
+        onChange={(e) => {
+          const val = e.target.value
+          setInputText(val)
+          // keep URL in sync so the page stays shareable
+          const encoded = val.replace(/ /g, '_')
+          window.history.replaceState(null, '', '/' + encodeURIComponent(encoded).replace(/%5F/g, '_'))
+        }}
       />
     </>
   )
