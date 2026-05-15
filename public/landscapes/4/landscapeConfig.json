@@ -1,0 +1,87 @@
+{
+  "BACKGROUND": {
+    "src": "landscapes/4/background.png",
+    "fit": "cover"
+  },
+  "SEED": 42,
+  "GLOBAL_HUE": 0,
+  "PIXEL_SIZE": 4,
+  "ELEMENTS": [
+    {
+      "name": "clouds",
+      "sources": [
+        "landscapes/4/cloud1.png",
+        "landscapes/4/cloud2.png",
+        "landscapes/4/cloud3.png"
+      ],
+      "y_range": [-100, 50],
+      "x_range": [400, 1500],
+      "scale": [0.4, 0.5],
+      "no_range": [5, 10],
+      "is_masive": false
+    },
+    {
+      "name": "flowers",
+      "sources": [
+        "landscapes/4/flower1.png",
+        "landscapes/4/flower2.png",
+        "landscapes/4/flower3.png",
+        "landscapes/4/flower4.png"
+      ],
+      "y_range": [340, 360],
+      "x_range": [1200, 1600],
+      "scale": [1, 1],
+      "no_range": [10, 30],
+      "is_masive": false
+    },
+    {
+      "name": "front_tree",
+      "sources": [
+        "landscapes/4/front_tree.png"
+      ],
+      "y_range": [120, 140],
+      "x_range": [1100, 1500],
+      "scale": [1, 1.1],
+      "no_range": [10, 30],
+      "is_masive": false
+    },
+    {
+      "name": "other_flowers",
+      "sources": [
+        "landscapes/4/other_flower1.png",
+        "landscapes/4/other_flower2.png"
+      ],
+      "y_range": [750, 800],
+      "x_range": [0, 200],
+      "scale": [0.5, 0.8],
+      "no_range": [6, 8],
+      "is_masive": false
+    },
+    {
+      "name": "other_flowers",
+      "sources": [
+        "landscapes/4/other_flower1.png",
+        "landscapes/4/other_flower2.png"
+      ],
+      "y_range": [550, 600],
+      "x_range": [0, 200],
+      "scale": [0.5, 0.8],
+      "no_range": [6, 8],
+      "is_masive": false
+    },
+    {
+      "name": "flowers",
+      "sources": [
+        "landscapes/4/flower1.png",
+        "landscapes/4/flower2.png",
+        "landscapes/4/flower3.png",
+        "landscapes/4/flower4.png"
+      ],
+      "y_range": [700, 1000],
+      "x_range": [700, 1500],
+      "scale": [1, 1],
+      "no_range": [10, 30],
+      "is_masive": true
+    }
+  ]
+}

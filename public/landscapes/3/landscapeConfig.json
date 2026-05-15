@@ -1,0 +1,48 @@
+{
+  "BACKGROUND": {
+    "src": "landscapes/3/background.png",
+    "fit": "cover"
+  },
+  "SEED": 42,
+  "GLOBAL_HUE": 0,
+  "PIXEL_SIZE": 2,
+  "ELEMENTS": [
+    {
+      "name": "cloud",
+      "sources": [
+        
+      ],
+      "y_range": [-100, 100],
+      "x_range": [-200, 1500],
+      "scale": [0.4, 1.0],
+      "no_range": [11, 20],
+      "is_masive": false
+    },
+    {
+      "name": "stars",
+      "sources": [
+        "landscapes/3/star.png"
+      ],
+      "y_range": [0, 300],
+      "x_range": [-100, 1500],
+      "scale": [0.1, 0.5],
+      "no_range": [50, 70],
+      "is_masive": false
+    },
+    {
+      "name": "rain",
+      "sources": [
+        "landscapes/3/rain1.png",
+        "landscapes/3/rain2.png",
+        "landscapes/3/rain3.png",
+        "landscapes/3/rain4.png",
+        "landscapes/3/rain5.png"
+      ],
+      "y_range": [0, 1000],
+      "x_range": [-100, 1500],
+      "scale": [1, 1],
+      "no_range": [10, 30],
+      "is_masive": true
+    }
+  ]
+}
